@@ -21,10 +21,11 @@ docker run -p 8081:8081 scmaf-auth-service
 | Variável | Padrão | Uso |
 |---|---|---|
 | `SERVER_PORT` | `8081` | Porta |
-| `EUREKA_ENABLED` | `false` | `true` para registrar no Eureka |
+| `EUREKA_ENABLED` | `true` | `false` para rodar sem o Eureka |
 | `EUREKA_URL` | `http://localhost:8761/eureka` | Endereço do Eureka |
 
 Teste rápido: `GET http://localhost:8081/actuator/health` → `{"status":"UP"}`.
+Documentação `interativa: http://localhost:8081/swagger-ui.html`
 
 ## Emitir um token
 
