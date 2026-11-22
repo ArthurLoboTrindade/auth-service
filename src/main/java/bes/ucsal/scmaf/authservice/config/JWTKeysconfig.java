@@ -17,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Clock;
+import java.time.Instant;
 
 @Slf4j
 @Configuration
@@ -40,11 +41,12 @@ public class JWTKeysconfig {
     @Bean
     RSAKey chaveRSA(JwtProperties props) {
         KeyPair keyPair = gerarPar();
-        log.warn("Par RSA gerado em memoria: tokens deixam de valer ao reiniciar. Use so em desenvolvimento.");
+        String kid = props.kid() + "-" + Instant.now().getEpochSecond();
+        log.warn("Par RSA gerado em memoria (kid={}); tokens emitidos antes deste restart deixam de valer.", kid);
 
         return new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
                          .privateKey((RSAPrivateKey) keyPair.getPrivate())
-                         .keyID(props.kid())
+                         .keyID(kid)
                          .keyUse(KeyUse.SIGNATURE)
                          .build();
 

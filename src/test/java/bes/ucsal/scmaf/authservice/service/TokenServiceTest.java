@@ -65,7 +65,7 @@ class TokenServiceTest {
 
     private static TokenService novoService(RSAKey chave, JwtProperties props, Clock relogio) throws Exception {
         JwtEncoder encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(chave)));
-        return new TokenService(encoder, novoDecoder(chave, props), props, relogio);
+        return new TokenService(encoder, novoDecoder(chave, props), props, relogio, chave);
     }
 
     private static TokenRequest admin() {

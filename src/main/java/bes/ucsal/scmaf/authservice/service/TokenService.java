@@ -6,6 +6,7 @@ import bes.ucsal.scmaf.authservice.dto.IntrospeccaoResponse;
 import bes.ucsal.scmaf.authservice.dto.TokenRequest;
 import bes.ucsal.scmaf.authservice.dto.TokenResponse;
 import bes.ucsal.scmaf.authservice.dto.UsuarioLogadoResponse;
+import com.nimbusds.jose.jwk.RSAKey;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
@@ -23,12 +24,14 @@ public class TokenService {
     private final JwtProperties props;
     private final Clock relogio;
     private final JwtDecoder decoder;
+    private final String kid;
 
-    public TokenService(JwtEncoder encoder, JwtDecoder decoder, JwtProperties props, Clock relogio) {
+    public TokenService(JwtEncoder encoder, JwtDecoder decoder, JwtProperties props, Clock relogio, RSAKey chave) {
         this.encoder = encoder;
         this.decoder = decoder;
         this.props = props;
         this.relogio = relogio;
+        this.kid = chave.getKeyID();
     }
 
     public TokenResponse emitir(TokenRequest pedido) {
