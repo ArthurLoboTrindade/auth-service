@@ -59,7 +59,7 @@ public class TokenService {
         }
 
         JwsHeader cabecalho = JwsHeader.with(SignatureAlgorithm.RS256)
-                .keyId(props.kid())
+                .keyId(kid)
                 .build();
 
         String token = encoder.encode(JwtEncoderParameters.from(cabecalho, claims.build()))
