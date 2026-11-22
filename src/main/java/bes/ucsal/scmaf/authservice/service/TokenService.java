@@ -1,11 +1,12 @@
 package bes.ucsal.scmaf.authservice.service;
 
 import bes.ucsal.scmaf.authservice.config.JwtProperties;
-import bes.ucsal.scmaf.authservice.domain.Perfil;
 import bes.ucsal.scmaf.authservice.domain.UsuarioAutenticavel;
+import bes.ucsal.scmaf.authservice.dto.IntrospeccaoResponse;
 import bes.ucsal.scmaf.authservice.dto.TokenRequest;
 import bes.ucsal.scmaf.authservice.dto.TokenResponse;
 import bes.ucsal.scmaf.authservice.dto.UsuarioLogadoResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
@@ -15,21 +16,24 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
+@Slf4j
 @Service
 public class TokenService {
     private final JwtEncoder encoder;
     private final JwtProperties props;
     private final Clock relogio;
+    private final JwtDecoder decoder;
 
-    public TokenService(JwtEncoder encoder, JwtProperties props, Clock relogio) {
+    public TokenService(JwtEncoder encoder, JwtDecoder decoder, JwtProperties props, Clock relogio) {
         this.encoder = encoder;
+        this.decoder = decoder;
         this.props = props;
         this.relogio = relogio;
     }
 
     public TokenResponse emitir(TokenRequest pedido) {
-        UsuarioAutenticavel usuario = pedido.paraDominio();   // regras 1 a 3 (RegraNegocioException)
-        usuario.exigirPodeAutenticar();                       // regras 4 e 5 (CredenciaisRecusadasException)
+        UsuarioAutenticavel usuario = pedido.paraDominio();
+        usuario.exigirPodeAutenticar();
 
         Instant agora = relogio.instant();
         Instant expiraEm = agora.plus(props.validade());
@@ -61,6 +65,30 @@ public class TokenService {
         UsuarioLogadoResponse resposta = new UsuarioLogadoResponse(
                 usuario.getId(), usuario.getNome(), usuario.getLogin(), Set.copyOf(perfis));
         return TokenResponse.bearer(token, expiraEm, resposta);
+    }
+
+    public IntrospeccaoResponse introspectar(String token) {
+        Jwt jwt;
+        try {
+            jwt = decoder.decode(token);
+        } catch (JwtException e) {
+            log.debug("Introspeccao recusada: {}", e.getMessage());
+            return IntrospeccaoResponse.inativo();
+        }
+
+        List<String> perfis = jwt.getClaimAsStringList("perfis");
+        UsuarioLogadoResponse usuario = new UsuarioLogadoResponse(
+                Long.valueOf(jwt.getSubject()),
+                jwt.getClaimAsString("nome"),
+                jwt.getClaimAsString("login"),
+                perfis == null ? Set.of() : Set.copyOf(perfis));
+
+        return IntrospeccaoResponse.ativo(usuario, lerUcId(jwt));
+    }
+
+    private static Long lerUcId(Jwt jwt) {
+        Object valor = jwt.getClaim("ucId");
+        return valor instanceof Number numero ? numero.longValue() : null;
     }
 
 
