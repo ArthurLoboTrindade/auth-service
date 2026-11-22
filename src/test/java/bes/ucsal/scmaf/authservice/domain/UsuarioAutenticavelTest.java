@@ -1,10 +1,8 @@
-package bes.ucsal.scmaf.authservice;
+package bes.ucsal.scmaf.authservice.domain;
 
 
 import bes.ucsal.scmaf.authservice.core.exception.CredenciaisRecusadasException;
 import bes.ucsal.scmaf.authservice.core.exception.RegraNegocioException;
-import bes.ucsal.scmaf.authservice.domain.Perfil;
-import bes.ucsal.scmaf.authservice.domain.UsuarioAutenticavel;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
