@@ -63,7 +63,7 @@ public class TokenService {
                 .getTokenValue();
 
         UsuarioLogadoResponse resposta = new UsuarioLogadoResponse(
-                usuario.getId(), usuario.getNome(), usuario.getLogin(), Set.copyOf(perfis));
+                usuario.getId(), usuario.getLogin(), usuario.getNome(), Set.copyOf(perfis));
         return TokenResponse.bearer(token, expiraEm, resposta);
     }
 
@@ -79,8 +79,8 @@ public class TokenService {
         List<String> perfis = jwt.getClaimAsStringList("perfis");
         UsuarioLogadoResponse usuario = new UsuarioLogadoResponse(
                 Long.valueOf(jwt.getSubject()),
-                jwt.getClaimAsString("nome"),
                 jwt.getClaimAsString("login"),
+                jwt.getClaimAsString("nome"),
                 perfis == null ? Set.of() : Set.copyOf(perfis));
 
         return IntrospeccaoResponse.ativo(usuario, lerUcId(jwt));

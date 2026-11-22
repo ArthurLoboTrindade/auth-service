@@ -8,8 +8,8 @@ import java.util.Set;
 
 public record TokenRequest(
         @NotNull @Positive Long usuarioId,
-        @NotNull @Size(max=120) String login,
-        @NotNull @Size(max=150) String nome,
+        @NotBlank @Size(max=120) String login,
+        @NotBlank @Size(max=150) String nome,
         @NotNull Boolean ativo,
         @NotEmpty Set<@NotNull Perfil> perfis,
         Boolean fiscalAtivo,

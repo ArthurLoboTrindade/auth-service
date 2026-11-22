@@ -16,6 +16,7 @@ import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.time.Clock;
 
 @Slf4j
 @Configuration
@@ -31,15 +32,19 @@ public class JWTKeysconfig {
         }
     }
 
+    @Bean
+    Clock relogio() {
+        return Clock.systemUTC();
+    }
 
     @Bean
-    RSAKey chaveRSA() {
+    RSAKey chaveRSA(JwtProperties props) {
         KeyPair keyPair = gerarPar();
         log.warn("Par RSA gerado em memoria: tokens deixam de valer ao reiniciar. Use so em desenvolvimento.");
 
         return new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
                          .privateKey((RSAPrivateKey) keyPair.getPrivate())
-                         .keyID("scmaf-auth-1")
+                         .keyID(props.kid())
                          .keyUse(KeyUse.SIGNATURE)
                          .build();
 
@@ -52,9 +57,9 @@ public class JWTKeysconfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(RSAKey chaveRSA) throws Exception {
+    JwtDecoder jwtDecoder(RSAKey chaveRSA, JwtProperties props) throws Exception {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(chaveRSA.toRSAPublicKey()).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("scmaf-auth"));
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.emissor()));
         return decoder;
     }
 

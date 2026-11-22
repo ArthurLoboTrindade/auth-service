@@ -10,7 +10,7 @@ eureka:
   client:
     enabled: ${EUREKA_ENABLED:false}
     service-url:
-      deaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
 
 scmaf:
   jwt:
