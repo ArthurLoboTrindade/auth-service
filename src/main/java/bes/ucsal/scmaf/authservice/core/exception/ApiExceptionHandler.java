@@ -192,7 +192,7 @@ public class ApiExceptionHandler {
                 .body(ErroResponse.de(
                         HttpStatus.UNAUTHORIZED.value(),
                         "Nao autenticado",
-                        "Login ou senha invalidos",
+                        "Login ou senha invalidos.",
                         requisicao.getRequestURI()));
 
     }
