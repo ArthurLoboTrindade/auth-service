@@ -1,0 +1,303 @@
+{
+  "info": {
+    "name": "SCMAF - auth-service",
+    "description": "Rotas internas do auth-service (o front nunca chama). Precisa do servico acessivel em {{auth}}: rodando pela IDE, ou com a 8081 publicada no compose.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "auth-service",
+      "description": "Chamadas internas, que o front nunca faz. So funcionam com o auth-service acessivel em {{auth}} (rodando pela IDE, ou com a 8081 publicada no compose).",
+      "item": [
+        {
+          "name": "JWKS - chave publica",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{auth}}/.well-known/jwks.json"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const chaves = pm.response.json().keys;",
+                  "pm.test(\"uma chave RSA com kid\", () => {",
+                  "  pm.expect(chaves.length).to.be.above(0);",
+                  "  pm.expect(chaves[0].kty).to.eql(\"RSA\");",
+                  "  pm.expect(chaves[0].kid).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Emitir token - ADMINISTRADOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/auth/tokens",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": 1,\n  \"login\": \"admin@teste\",\n  \"nome\": \"Admin Teste\",\n  \"ativo\": true,\n  \"perfis\": [\n    \"ADMINISTRADOR\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"token e usuario\", () => {",
+                  "  pm.expect(r.token).to.be.a(\"string\");",
+                  "  pm.expect(r.usuario.perfis).to.include(\"ADMINISTRADOR\");",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenDireto\", r.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Emitir token - fiscal (ucId no token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/auth/tokens",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": 2,\n  \"login\": \"fiscal@teste\",\n  \"nome\": \"Fiscal Teste\",\n  \"ativo\": true,\n  \"perfis\": [\n    \"COLABORADOR\"\n  ],\n  \"fiscalAtivo\": true,\n  \"ucId\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "function claims(token) {",
+                  "  const p = token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                  "  return JSON.parse(atob(p + \"=\".repeat((4 - p.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "const c = claims(pm.response.json().token);",
+                  "console.log(\"claims:\", c);",
+                  "pm.test(\"ucId 3 e perfil COLABORADOR\", () => {",
+                  "  pm.expect(c.ucId).to.eql(3);",
+                  "  pm.expect(c.perfis).to.include(\"COLABORADOR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Emitir token - usuario inativo (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/auth/tokens",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": 1,\n  \"login\": \"admin@teste\",\n  \"nome\": \"Admin Teste\",\n  \"ativo\": false,\n  \"perfis\": [\n    \"ADMINISTRADOR\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"mensagem de login recusado\", () => pm.expect(pm.response.json().mensagem).to.eql(\"Login ou senha invalidos.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Emitir token - fiscal inativo (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/auth/tokens",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": 2,\n  \"login\": \"fiscal@teste\",\n  \"nome\": \"Fiscal Teste\",\n  \"ativo\": true,\n  \"perfis\": [\n    \"COLABORADOR\"\n  ],\n  \"fiscalAtivo\": false,\n  \"ucId\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"mensagem de login recusado\", () => pm.expect(pm.response.json().mensagem).to.eql(\"Login ou senha invalidos.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Emitir token - UC sem COLABORADOR (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/auth/tokens",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": 1,\n  \"login\": \"admin@teste\",\n  \"nome\": \"Admin Teste\",\n  \"ativo\": true,\n  \"perfis\": [\n    \"ADMINISTRADOR\"\n  ],\n  \"ucId\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"codigo UC_SEM_COLABORADOR\", () => pm.expect(pm.response.json().codigo).to.eql(\"UC_SEM_COLABORADOR\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Introspeccao - token valido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/auth/tokens/introspeccao",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{tokenDireto}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ativo\", () => pm.expect(pm.response.json().ativo).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Introspeccao - token invalido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/auth/tokens/introspeccao",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"abc.def.ghi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"nao ativo\", () => pm.expect(pm.response.json().ativo).to.be.false);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "auth",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "tokenDireto",
+      "value": ""
+    }
+  ]
+}
